@@ -141,12 +141,8 @@ def main():
     time.sleep(1)
     print("已激活 iPhone 镜像窗口\n")
 
-    # 第一轮用颜色检测定位，成功后锁定坐标盲点
-    locked_collect = None  # 锁定的一键收像素坐标 (px, py)
-    locked_find = None     # 锁定的找能量像素坐标 (px, py)
-
-    # 第一轮：颜色检测定位
-    print("第一轮：颜色检测定位...")
+    # 颜色检测定位，锁定坐标
+    print("颜色检测定位...")
     screen = screenshot()
     collect_pos, find_pos = find_buttons(screen)
 
@@ -159,39 +155,25 @@ def main():
     if collect_pos:
         locked_collect = (collect_pos[0], collect_pos[1])
     else:
-        # 根据找能量位置推算一键收位置
-        # 一键收在 iPhone 屏幕水平 ~50%，找能量在 ~90%
-        # 一键收 y 在找能量上方约 15% 的 iPhone 屏幕高度
-        est_x = int(locked_find[0] * 0.56)  # 50%/90% ≈ 0.56
+        # 根据找能量位置推算一键收位置（居中 ~50%，找能量 ~90%）
+        est_x = int(locked_find[0] * 0.56)
         est_y = locked_find[1] - int(locked_find[1] * 0.08)
         locked_collect = (est_x, est_y)
-        print(f"[ 1] 无一键收，推算坐标: {locked_collect}")
+        print(f"无一键收，推算坐标: {locked_collect}")
 
-    click(locked_collect[0], locked_collect[1], scale)
-    lx, ly = int(locked_collect[0] / scale), int(locked_collect[1] / scale)
-    print(f"[ 1] 一键收 ({lx},{ly})")
-    time.sleep(3)
+    lc = (int(locked_collect[0] / scale), int(locked_collect[1] / scale))
+    lf = (int(locked_find[0] / scale), int(locked_find[1] / scale))
+    print(f"坐标已锁定：一键收={lc} 找能量={lf}\n")
 
-    click(locked_find[0], locked_find[1], scale)
-    lx, ly = int(locked_find[0] / scale), int(locked_find[1] / scale)
-    print(f"[ 1] 找能量 ({lx},{ly})")
-    time.sleep(2)
-
-    print(f"\n坐标已锁定：一键收={locked_collect} 找能量={locked_find}")
-    print(f"后续轮次将使用固定坐标，不再截屏检测\n")
-
-    # 后续轮次：盲点锁定坐标
-    for i in range(2, max_rounds + 1):
-        if locked_collect:
-            click(locked_collect[0], locked_collect[1], scale)
-            time.sleep(3)
-        else:
-            time.sleep(0.5)
+    # 所有轮次：盲点锁定坐标
+    for i in range(1, max_rounds + 1):
+        click(locked_collect[0], locked_collect[1], scale)
+        time.sleep(2)
 
         click(locked_find[0], locked_find[1], scale)
         total += 1
         print(f"[{i:2d}] done")
-        time.sleep(2)
+        time.sleep(3)
 
     print(f"\n达到 {max_rounds} 轮上限，共收取 {total} 个好友")
 
